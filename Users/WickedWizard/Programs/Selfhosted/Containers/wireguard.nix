@@ -12,6 +12,12 @@ let
   wg = config'.containers.wireguard;
   server = wg.server;
 
+  otherPeers = lib.filterAttrs (_: p: p.network.ipv4.subnet != wg.network.ipv4.subnet) (
+    server.peers or { }
+  );
+  targetNetworks = [ server.network ] ++ (lib.mapAttrsToList (_: p: p.network) otherPeers);
+  peerDomains = lib.mapAttrsToList (_: p: p.network.domain) otherPeers;
+
   # Empirically justified: Workloads on wireguard.network default to 10.20.0.1 (the local bridge).
   # To route cross-host traffic to the peer subnet (10.10.0.0/24), workloads require a routing table
   # entry pointing to the WireGuard container (10.20.0.2). nsenter injects this directly from the host,
@@ -22,11 +28,11 @@ let
       PID=$(${pkgs.podman}/bin/podman inspect ${cName} --format '{{.State.Pid}}' 2>/dev/null || true)
       if [ -n "$PID" ] && [ "$PID" -gt 0 ] 2>/dev/null; then
         for i in {1..5}; do
-          if ${pkgs.util-linux}/bin/nsenter -t $PID -U -n --preserve-credentials ${pkgs.iproute2}/bin/ip route replace ${server.network.ipv4.subnet} via ${wg.network.ipv4.ip} 2>/dev/null; then
-            ${pkgs.util-linux}/bin/nsenter -t $PID -U -n --preserve-credentials ${pkgs.iproute2}/bin/ip -6 route replace ${server.network.ipv6.subnet} via ${wg.network.ipv6.ip} 2>/dev/null || true
-            exit 0
-          fi
-          sleep 1
+          ${lib.concatMapStringsSep "\n" (net: ''
+            ${pkgs.util-linux}/bin/nsenter -t $PID -U -n --preserve-credentials ${pkgs.iproute2}/bin/ip route replace ${net.ipv4.subnet} via ${wg.network.ipv4.ip} 2>/dev/null || true
+            ${pkgs.util-linux}/bin/nsenter -t $PID -U -n --preserve-credentials ${pkgs.iproute2}/bin/ip -6 route replace ${net.ipv6.subnet} via ${wg.network.ipv6.ip} 2>/dev/null || true
+          '') targetNetworks}
+          exit 0
         done
       fi
       exit 0
@@ -37,11 +43,11 @@ let
   # the host rootless netns requires a route to 10.10.0.0/24 via the WireGuard container (10.20.0.2).
   netnsRouteScript = pkgs.writeShellScript "wireguard-netns-routes" ''
     for i in {1..5}; do
-      if ${pkgs.podman}/bin/podman unshare --rootless-netns ${pkgs.iproute2}/bin/ip route replace ${server.network.ipv4.subnet} via ${wg.network.ipv4.ip} 2>/dev/null; then
-        ${pkgs.podman}/bin/podman unshare --rootless-netns ${pkgs.iproute2}/bin/ip -6 route replace ${server.network.ipv6.subnet} via ${wg.network.ipv6.ip} 2>/dev/null || true
-        exit 0
-      fi
-      sleep 1
+      ${lib.concatMapStringsSep "\n" (net: ''
+        ${pkgs.podman}/bin/podman unshare --rootless-netns ${pkgs.iproute2}/bin/ip route replace ${net.ipv4.subnet} via ${wg.network.ipv4.ip} 2>/dev/null || true
+        ${pkgs.podman}/bin/podman unshare --rootless-netns ${pkgs.iproute2}/bin/ip -6 route replace ${net.ipv6.subnet} via ${wg.network.ipv6.ip} 2>/dev/null || true
+      '') targetNetworks}
+      exit 0
     done
     exit 0
   '';
@@ -68,7 +74,14 @@ in
     [Peer]
     PublicKey = @WIREGUARD_PEER_ASTRA_1_PUBLIC_KEY@
     Endpoint = ${server.listen.endpoint}
-    AllowedIPs = ${server.network.ipv4.subnet}, ${server.network.ipv6.subnet}
+    AllowedIPs = ${
+      lib.concatStringsSep ", " (
+        lib.concatMap (net: [
+          net.ipv4.subnet
+          net.ipv6.subnet
+        ]) targetNetworks
+      )
+    }
     PersistentKeepalive = 25
   '';
 
@@ -97,10 +110,13 @@ in
             # Empirically justified: Allows containers to address peers using bare names (e.g. 'n8n')
             # by automatically appending the remote search domain ('astra').
             Container = {
-              DNSSearch = existingSearch ++ [
-                "dns.podman"
-                server.network.domain
-              ];
+              DNSSearch =
+                existingSearch
+                ++ [
+                  "dns.podman"
+                  server.network.domain
+                ]
+                ++ peerDomains;
             };
             Service = {
               ExecStartPost = existingPost ++ [ "${routeScript}" ];

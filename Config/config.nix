@@ -319,6 +319,28 @@ rec {
             "OPS=wickedwizard3588"
           ];
         };
+        # Check Notes.md
+        wireguard = {
+          dir = null;
+          env = null;
+
+          network = {
+            domain = "hp";
+            ipv4 = {
+              subnet = "10.30.0.0/24";
+              gateway = "10.30.0.1";
+              ip = "10.30.0.2";
+            };
+            ipv6 = {
+              subnet = "fd00:30::/64";
+              gateway = "fd00:30::1";
+              ip = "fd00:30::2";
+            };
+          };
+
+          # Reference to the central WireGuard server node
+          server = astra-1.containers.wireguard;
+        };
       };
     };
     astra-1 = rec {
@@ -423,6 +445,7 @@ rec {
           # Reference to all peers that connect here.
           peers = {
             wickedwizard = wickedwizard.containers.wireguard;
+            maintenance = maintenance.containers.wireguard;
           };
         };
       };

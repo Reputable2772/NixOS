@@ -42,8 +42,9 @@ WireGuard Network Addressing Convention:
   - Tunnel IP: 10.85.0.<id> (IPv6: fd85::<id>)
   - Local Podman Subnet: 10.<id * 10>.0.0/24 (IPv6: fdd6:61c:2978:<8000 + (id - 1) * 100>::/64)
   - Local Podman Gateway: 10.<id * 10>.0.1 (IPv6: ...::1)
-Astra-1: Caddy - 10.10.0.0/24, fdd6:61c:2978:8000::/64, 10.85.0.1, fd85::1
-Lenovo: Caddy - 10.20.0.0/24, fdd6:61c:2978:8100::/64, 10.85.0.2, fd85::2
+Astra-1: Caddy - 10.10.0.0/24, fd00:10::/64, CoreDNS - 10.10.0.53, fd00:10::53, domain: astra
+Lenovo: Caddy - 10.20.0.0/24, fd00:20::/64, domain: lenovo
+HP: 10.30.0.0/24, fd00:30::/64, domain: hp
 
 For each wireguard container in the wireguard mesh, they must obey the following:
   - WIREGUARD_PRIVATE_KEY
