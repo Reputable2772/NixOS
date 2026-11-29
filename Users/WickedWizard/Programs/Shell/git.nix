@@ -28,12 +28,10 @@ in
     signing.format = "ssh";
   };
 
-  home.file.ssh_config = {
-    enable = true;
-    target = ".ssh/config";
-    text = lib.optionals (config'.git.secrets.authentication ? pkeyfile) ''
-      Host github.com
-        IdentityFile ${config'.git.secrets.authentication.pkeyfile}
-    '';
-  };
+  systemd.user.tmpfiles.rules =
+    lib.optional (config'.git.secrets.authentication ? pkeyfile)
+      "C+ ${config.home.homeDirectory}/.ssh/config 0600 - - - ${pkgs.writeText "${config.home.username}-ssh-config" ''
+        Host github.com
+          IdentityFile ${config'.git.secrets.authentication.pkeyfile}
+      ''}";
 }
