@@ -102,10 +102,14 @@ This modules pre-dates the one in HM, and was jankily written for only my use ca
   1. **Preprocessing Phase (`preprocessors`)**: A customizable pipeline of ordered preprocessing modules (`programs.quadlets.preprocessors.<name>`).
   2. **Generation Phase**: All quadlets are packaged into a unified source tree (`pkgs.linkFarm`) and run through Podman's native `quadlet` generator in a single derivation.
 	 - Sometimes, when modifying a single quadlet, all quadlets are restarted, due to how `sd-switch` (HM) works. This is because the SourcePath property of the quadlet changes. To prevent this from occuring, we strip it out by default.
-     - After the quadlets are generated, all files need to be symlinked. However, this poses the question of how do we figure out the output file tree? This can be done using a `builtins.readDir` IFD, but that is really slow. Instead, we statically build a list from Unit.Wants, Unit.After, etc. To check if our statically built list is correct, we use a debug generator that checks if all the files in the file tree are in the statically generated list.
+     - After the quadlets are generated, all files need to be symlinked. However, this poses the question of how do we figure out the output file tree? This can be done using a `builtins.readDir` IFD, but that is really slow. Instead, we statically build a list from Unit.Wants, Unit.After, etc. To check if our statically built list is correct, we use a debug generator that checks if all the files in the file tree are in the statically generated list. The linking & verification have small catches associated with them, check src code for more info.
   3. **Linking Phase**: Statically links each predicted unit into `xdg.configFile."systemd/user/<unit>"`, avoiding IFD and directory collisions in Home Manager.
 
 - **Pre-Processing** - Pre-Processing is done as mainly a convenience feature. It has `unitDefaults`, etc.
+
+Some pre-processors are more special than others (e.g. replaceImageTag). It essentially replaces a Container.Image (linked to a .build quadlet) with the Build.ImageTag, adds Service.ExecStartPost to push to Build.ImageTag, and with the help of the special option `programs.quadlets.excludeBuildQuadletsFromHosts`, it removes all .build quadlets from target hosts. Instead, all of them are exposed via `programs.quadlets.buildQuadlets`, and must be built by the user (either through CI or manually) and be pushed to Build.ImageTag. [build.yaml](./.github/workflows/build.yml) currently does this in CI.
+
+For more info on this, check the description of `programs.quadlets.excludeBuildQuadletsFromHosts`.
 
 ---
 

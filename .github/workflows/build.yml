@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix:
         os:
-          - ubuntu-latest
+          - ubuntu-24.04
           - ubuntu-24.04-arm
 
     runs-on: ${{ matrix.os }}
@@ -54,23 +54,35 @@ jobs:
       - name: Log in to GitHub Container Registry
         env:
           REGISTRY_AUTH: ${{ secrets.GITHUB_TOKEN }}
+          # Uses the same podman version as in the nix flake
+          # The AppArmor code below solves the `failed to reexec: Permission denied` error
         run: |
-          echo "$REGISTRY_AUTH" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+
+          PODMAN_PATH="$(nix build --print-out-paths $(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}.podman'))/bin/podman"
+          echo "$REGISTRY_AUTH" | $PODMAN_PATH login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build & push container images
         run: |
-          nix build .#packages.$(uname -m)-linux.container-builds --out-link container-builds.json
-          jq -c 'to_entries[]' container-builds.json | while read -r entry; do
-            tag=$(echo "$entry" | jq -r '.value.imageTag')
-            repo="${tag%:*}"
-            file=$(echo "$entry" | jq -r '.value.file // empty')
-            workdir=$(echo "$entry" | jq -r '.value.setWorkingDirectory // empty')
-            ctx="${workdir:-.}"
-            file_arg=()
-            if [ -n "$file" ]; then file_arg=("-f" "$file"); fi
-            podman build --layers --cache-to="$repo" --cache-from="$repo" -t "$tag" "${file_arg[@]}" "$ctx"
-            podman push "$tag"
-          done
+          nix build .#packages.$(uname -m)-linux.container-builds --out-link container-builds
+          mkdir -p ~/.config/systemd/user
+          cp -a container-builds/. ~/.config/systemd/user/
+          systemctl --user daemon-reload
+
+          cd container-builds
+
+          if ls *.service >/dev/null 2>&1; then
+            units=$(ls *.service)
+
+            rc=0
+            output=$(systemctl --user start $units 2>&1) || rc=$?
+
+            if [ "$rc" -ne 0 ]; then
+              echo "$output"
+              systemctl --user status $units --no-pager --full || true
+              exit "$rc"
+            fi
+          fi
 
       - name: Activate Cachix deployment
         env:

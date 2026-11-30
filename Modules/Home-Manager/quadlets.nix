@@ -15,18 +15,19 @@ let
     attrNames
     attrValues
     filterAttrs
-    genAttrs
+    listToAttrs
     mapAttrs
     mapAttrsToList
+    nameValuePair
     optionalAttrs
     recursiveUpdate
     removeAttrs
     ;
   inherit (lib.lists)
-    concatLists
     elem
     elemAt
     filter
+    flatten
     foldl'
     isList
     optionals
@@ -38,9 +39,9 @@ let
     concatMapStringsSep
     concatStringsSep
     escapeShellArg
+    hasInfix
     hasSuffix
     optionalString
-    removePrefix
     removeSuffix
     replaceStrings
     splitString
@@ -82,69 +83,126 @@ let
     networkNameAlias = true;
     secretDependency = true;
     mapVolumes = true;
+    replaceImageTag = true;
+    pushPostBuild = true;
   };
 
-  hasVal =
-    set: path:
-    let
-      v = attrByPath path null set;
-    in
-    v != null && v != "" && v != [ ] && v != { };
+  utils = rec {
+    hasVal =
+      set: path:
+      let
+        v = attrByPath path null set;
+      in
+      v != null && v != "" && v != [ ] && v != { };
 
-  convertToList =
-    v:
-    if v == null then
-      [ ]
-    else if isList v then
-      v
-    else
-      [ v ];
-
-  getVolPath =
-    cname:
-    (
-      if
-        hasVal config' [
-          "containers"
-          cname
-          "dir"
-        ]
-      then
-        config'.containers.${cname}.dir
+    convertToList =
+      v:
+      if v == null then
+        [ ]
+      else if isList v then
+        v
       else
-        "${config'.dir.containers}/${
-          toUpper (substring 0 1 cname) + substring 1 (stringLength cname) cname
-        }"
-    )
-    + "/";
+        [ v ];
 
-  mapVolume =
-    cname: vol:
-    let
-      src = elemAt (splitString ":" vol) 0;
-    in
-    if hasSuffix ":noMap" vol then
-      removeSuffix ":noMap" vol
-    else if hasSuffix ".volume" src then
-      vol
-    else
-      "${getVolPath cname}${vol}";
+    getConvertedToList =
+      set: path: convertToList (if hasVal set path then attrByPath path null set else null);
 
-  mkdirScript =
-    cname: volumes:
-    let
-      hostDirs =
-        volumes |> map (x: elemAt (builtins.split ":" x) 0) |> filter (x: !(hasSuffix ".volume" x));
-    in
-    pkgs.writeShellScript "${cname}-mkdir" (
-      (concatMapStringsSep "\n" (x: "[[ ! -e ${x} ]] && ${pkgs.coreutils}/bin/mkdir -p ${x}") hostDirs)
-      + "\nexit 0\n"
-    );
+    getVolPath =
+      cname:
+      (
+        if
+          hasVal config' [
+            "containers"
+            cname
+            "dir"
+          ]
+        then
+          config'.containers.${cname}.dir
+        else
+          "${config'.dir.containers}/${
+            toUpper (substring 0 1 cname) + substring 1 (stringLength cname) cname
+          }"
+      )
+      + "/";
+
+    mapVolume =
+      cname: vol:
+      let
+        src = elemAt (splitString ":" vol) 0;
+      in
+      if hasSuffix ":noMap" vol then
+        removeSuffix ":noMap" vol
+      else if hasSuffix ".volume" src then
+        vol
+      else
+        "${getVolPath cname}${vol}";
+
+    mkdirScript =
+      cname: volumes:
+      let
+        hostDirs =
+          volumes |> map (x: elemAt (builtins.split ":" x) 0) |> filter (x: !(hasSuffix ".volume" x));
+      in
+      pkgs.writeShellScript "${cname}-mkdir" (
+        (concatMapStringsSep "\n" (x: "[[ ! -e ${x} ]] && ${pkgs.coreutils}/bin/mkdir -p ${x}") hostDirs)
+        + "\nexit 0\n"
+      );
+
+    isContainer = name: quadlet: (hasSuffix ".container" name) || (quadlet ? Container);
+    isVolume = name: quadlet: (hasSuffix ".volume" name) || (quadlet ? Volume);
+    isNetwork = name: quadlet: (hasSuffix ".network" name) || (quadlet ? Network);
+    isPod = name: quadlet: (hasSuffix ".pod" name) || (quadlet ? Pod);
+    isImage = name: quadlet: (hasSuffix ".image" name) || (quadlet ? Image);
+    isBuild = name: quadlet: (hasSuffix ".build" name) || (quadlet ? Build);
+    isKube = name: quadlet: (hasSuffix ".kube" name) || (quadlet ? Kube);
+
+    getDependencies =
+      qName: qVal:
+      let
+        networks =
+          getConvertedToList qVal [
+            "Container"
+            "Network"
+          ]
+          |> filter (net: hasSuffix ".network" net);
+        volumes =
+          getConvertedToList qVal [
+            "Container"
+            "Volume"
+          ]
+          |> filter (vol: hasInfix ".volume" vol)
+          |> map (vol: elemAt (splitString ":" vol) 0);
+        builds =
+          if !cfg.excludeBuildQuadletsFromHosts then
+            getConvertedToList qVal [
+              "Container"
+              "Image"
+            ]
+            |> filter (img: hasSuffix ".build" img)
+          else
+            [ ];
+      in
+      if isContainer qName qVal then networks ++ volumes ++ builds else [ ];
+  };
 
   # Phase 1: Pre-Processors
   # Built-in preprocessors executed in order of `order`.
   # Each preprocessor receives: (name: quadlet: options: utils:) -> modified quadlet
   builtInPreprocessors = {
+    basicChecks = {
+      order = 0;
+      apply =
+        name: quadlet: options: utils:
+        if utils.isContainer name quadlet && !(quadlet.Container ? ContainerName) then
+          throw "Provide Container.ContainerName attribute for ${name}"
+        else if utils.isNetwork name quadlet && !(quadlet.Network ? NetworkName) then
+          throw "Provide Network.NetworkName attribute for ${name}"
+        else if utils.isVolume name quadlet && !(quadlet.Volume ? VolumeName) then
+          throw "Provide Volume.VolumeName attribute for ${name}"
+        else
+          quadlet;
+    };
+
     unitDefaults = {
       order = 100;
       apply =
@@ -156,12 +214,12 @@ let
             defaults = {
               Install.WantedBy = [ "default.target" ];
               Service = {
-                Restart = if utils.isContainer then "always" else "on-failure";
+                Restart = if utils.isContainer _name quadlet then "always" else "on-failure";
                 TimeoutStartSec = 300;
-                Type = if utils.isContainer then "notify" else "oneshot";
+                Type = if utils.isContainer _name quadlet then "notify" else "oneshot";
               };
             }
-            // optionalAttrs utils.isContainer {
+            // optionalAttrs (utils.isContainer _name quadlet) {
               Unit = { };
               Container.PodmanArgs = [ "--user 0:0" ];
             };
@@ -173,7 +231,7 @@ let
       order = 150;
       apply =
         _name: quadlet: options: utils:
-        if !utils.isContainer || !options.networkNameAlias then
+        if !(utils.isContainer _name quadlet) || !options.networkNameAlias then
           quadlet
         else
           deepMerge {
@@ -190,9 +248,9 @@ let
           vols = utils.convertToList quadlet.Container.Volume;
         in
         if
-          !utils.isContainer
+          !(utils.isContainer _name quadlet)
           || !options.mapVolumes
-          || !(hasVal quadlet [
+          || !(utils.hasVal quadlet [
             "Container"
             "Volume"
           ])
@@ -200,7 +258,7 @@ let
           quadlet
         else
           recursiveUpdate quadlet {
-            Container.Volume = map (mapVolume cName) vols;
+            Container.Volume = map (utils.mapVolume cName) vols;
           };
     };
 
@@ -214,18 +272,18 @@ let
           existingPre = utils.convertToList (quadlet.Service.ExecStartPre or null);
           script =
             if
-              utils.isContainer
+              (utils.isContainer _name quadlet)
               && options.mkdir
-              && (hasVal quadlet [
+              && (utils.hasVal quadlet [
                 "Container"
                 "Volume"
               ])
             then
-              mkdirScript cName vols
+              utils.mkdirScript cName vols
             else
               null;
         in
-        if !utils.isContainer || script == null then
+        if !(utils.isContainer _name quadlet) || script == null then
           quadlet
         else
           recursiveUpdate quadlet {
@@ -241,7 +299,7 @@ let
           cName = quadlet.Container.ContainerName;
           extraEnv = optionals (
             options.appendEnv
-            && (hasVal config' [
+            && (utils.hasVal config' [
               "containers"
               cName
               "env"
@@ -249,7 +307,7 @@ let
           ) config'.containers.${cName}.env;
           existingEnv = utils.convertToList (quadlet.Container.Environment or null);
         in
-        if !utils.isContainer then
+        if !(utils.isContainer _name quadlet) then
           quadlet
         else
           recursiveUpdate quadlet {
@@ -262,9 +320,9 @@ let
       apply =
         _name: quadlet: options: utils:
         if
-          !utils.isContainer
+          !(utils.isContainer _name quadlet)
           || !options.secretDependency
-          || !(hasVal quadlet [
+          || !(utils.hasVal quadlet [
             "Container"
             "EnvironmentFile"
           ])
@@ -282,6 +340,32 @@ let
             };
           };
     };
+
+    replaceImageTag = {
+      enable = cfg.excludeBuildQuadletsFromHosts;
+      order = 600;
+      apply =
+        name: quadlet: options: utils:
+        if
+          utils.isContainer name quadlet
+          && hasSuffix ".build" quadlet.Container.Image
+          && options.replaceImageTag
+        then
+          quadlet
+          // {
+            Container = quadlet.Container // {
+              Image = cfg.quadlets.${quadlet.Container.Image}.Build.ImageTag;
+            };
+          }
+        else if utils.isBuild name quadlet && options.pushPostBuild then
+          deepMerge quadlet {
+            Service.ExecStartPost = [
+              "${osConfig.virtualisation.podman.package}/bin/podman push ${quadlet.Build.ImageTag}"
+            ];
+          }
+        else
+          quadlet;
+    };
   };
 
   # Compose pipeline and process quadlets
@@ -296,38 +380,37 @@ let
     name: initialQuadlet: options: utils:
     foldl' (q: fn: fn name q options utils) initialQuadlet activeFns;
 
-  finalConfig = mapAttrs (
+  _finalConfig = mapAttrs (
     name: raw:
     let
       options = defaultOptions // (raw.__options or { });
       quadlet = removeAttrs raw [ "__options" ];
-      utils = {
-        inherit hasVal convertToList;
-        isContainer = (hasSuffix ".container" name) || (quadlet ? Container);
-        isVolume = (hasSuffix ".volume" name) || (quadlet ? Volume);
-        isNetwork = (hasSuffix ".network" name) || (quadlet ? Network);
-        isPod = (hasSuffix ".pod" name) || (quadlet ? Pod);
-        isImage = (hasSuffix ".image" name) || (quadlet ? Image);
-        isBuild = (hasSuffix ".build" name) || (quadlet ? Build);
-        isKube = (hasSuffix ".kube" name) || (quadlet ? Kube);
-      };
+      inherit utils;
     in
     pipeline name quadlet options utils
   ) cfg.quadlets;
+  finalConfig =
+    if cfg.excludeBuildQuadletsFromHosts then
+      filterAttrs (n: v: !(v ? Build)) _finalConfig
+    else
+      _finalConfig;
+  finalBuildConfig = filterAttrs (n: v: v ? Build) _finalConfig;
 
+  # Recursively get unit files names for current unit & its own dependencies, if needed.
   unitFilesFor =
-    qName: quadlet:
+    qName: quadlet: recursive:
     let
       unit = unitNameConvertor qName;
       install = quadlet.Install or { };
+      dependencies = if recursive then utils.getDependencies qName quadlet else [ ];
+      dependencyFiles = map (dep: unitFilesFor dep finalConfig.${dep} recursive) dependencies;
     in
     [ unit ]
-    ++ map (t: "${t}.wants/${unit}") (convertToList (install.WantedBy or null))
-    ++ map (t: "${t}.requires/${unit}") (convertToList (install.RequiredBy or null))
-    ++ map (t: "${t}.upholds/${unit}") (convertToList (install.UpheldBy or null))
-    ++ (convertToList (install.Alias or null));
-
-  allUnitFiles = concatLists (mapAttrsToList unitFilesFor finalConfig);
+    ++ map (t: "${t}.wants/${unit}") (utils.convertToList (install.WantedBy or null))
+    ++ map (t: "${t}.requires/${unit}") (utils.convertToList (install.RequiredBy or null))
+    ++ map (t: "${t}.upholds/${unit}") (utils.convertToList (install.UpheldBy or null))
+    ++ (utils.convertToList (install.Alias or null))
+    ++ flatten dependencyFiles;
 in
 {
   options.programs.quadlets = {
@@ -358,7 +441,7 @@ in
             };
             apply = mkOption {
               type = types.functionTo (types.functionTo (types.functionTo (types.functionTo types.attrs)));
-              description = "Function taking `name: quadlet: options: utils:` returning modified quadlet. `utils` provides: `convertToList`, `hasVal`, and unit type helpers (`isContainer`, `isVolume`, `isNetwork`, `isPod`, `isImage`, `isBuild`, `isKube`).";
+              description = "Function taking `name: quadlet: options: utils:` returning modified quadlet.";
             };
           };
         }
@@ -366,15 +449,9 @@ in
       default = { };
       description = ''
         Customizable pipeline of preprocessing modules executed in order of `order`.
-        Built-ins: `unitDefaults` (100), `networkNameAlias` (150), `mapVolumes` (200), `mkdir` (300), `appendEnv` (400), `secretDependency` (500).
+        Built-ins: `basicChecks` (0) `unitDefaults` (100), `networkNameAlias` (150), `mapVolumes` (200), `mkdir` (300), `appendEnv` (400), `secretDependency` (500), replaceImageTag (600).
         Built-in steps can be disabled via `programs.quadlets.preprocessors.<name>.enable = false;`.
       '';
-    };
-
-    stripSourcePath = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Whether to strip SourcePath= from generated unit files to prevent unnecessary restarts.";
     };
 
     finalQuadlets = mkOption {
@@ -397,115 +474,98 @@ in
     };
 
     buildQuadlets = mkOption {
-      type = types.attrsOf types.attrs;
+      type = types.package;
       readOnly = true;
       description = "Exposed map of all declared .build quadlets and their build specifications.";
-      default =
-        cfg.quadlets
-        |> filterAttrs (n: q: (hasSuffix ".build" n) || (q ? Build))
-        |> mapAttrs (
-          n: q: {
-            name = removeSuffix ".build" n;
-            unitName = n;
-            imageTag = q.Build.ImageTag or (removeSuffix ".build" n);
-            file = q.Build.File or null;
-            setWorkingDirectory = q.Build.SetWorkingDirectory or null;
-            raw = q.Build;
-          }
-        );
+    };
+
+    excludeBuildQuadletsFromHosts = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Misleading option name. Below is an explanation with example of what this option achieves:
+
+        For e.g, if two quadlets caddy.container & caddy.build exists, and caddy.container
+        refers to caddy.build in Container.Image. That means, that every host using caddy.container
+        will try to build caddy.build, which is both time consuming & costly.
+
+        To prevent this, Container.Image (on caddy.container) will be replaced with the Build.ImageTag
+        (from caddy.builsd), so that Container.Image always pulls from the Image cache (using the replaceImageTag
+        preprocessor). It also adds an ExecStartPost with `podman push` to Build.ImageTag. All the hosts will also
+        exclude *.build quadlets, so they don't end up in the final derivation.
+
+        You are responsible for manually building the derivation `programs.quadlets.buildQuadlets` from all
+        hosts on CI, and pushing it to the cache given in the Build.ImageTag for the *.build file.
+      '';
     };
   };
 
   config = mkIf cfg.enable (
     let
-      badUnits = filterAttrs (
-        name: q:
-        let
-          isContainer = (hasSuffix ".container" name) || (q ? Container);
-          isVolume = (hasSuffix ".volume" name) || (q ? Volume);
-          isNetwork = (hasSuffix ".network" name) || (q ? Network);
-        in
-        (
-          isContainer
-          && !(hasVal q [
-            "Container"
-            "ContainerName"
-          ])
-        )
-        || (
-          isVolume
-          && !(hasVal q [
-            "Volume"
-            "VolumeName"
-          ])
-        )
-        || (
-          isNetwork
-          && !(hasVal q [
-            "Network"
-            "NetworkName"
-          ])
-        )
-      ) cfg.quadlets;
+      # QUADLET_UNIT_DIRS environment stays true to its name.
+      writtenQuadlets = mapAttrs (qName: qVal: pkgs.writeTextDir qName (toSystemdUnit qVal)) finalConfig;
+      writtenBuildQuadlets = mapAttrs (
+        qName: qVal: pkgs.writeTextDir qName (toSystemdUnit qVal)
+      ) finalBuildConfig;
 
-      assertions = mapAttrsToList (
-        name: q:
-        let
-          isContainer = (hasSuffix ".container" name) || (q ? Container);
-          isVolume = (hasSuffix ".volume" name) || (q ? Volume);
-          kind =
-            if isContainer then
-              "Container.ContainerName"
-            else if isVolume then
-              "Volume.VolumeName"
-            else
-              "Network.NetworkName";
-        in
-        {
-          assertion = false;
-          message = "programs.quadlets.quadlets.\"${name}\": Must specify '${kind}'.";
-        }
-      ) badUnits;
+      # The debug check recursively checks for the current unit,
+      # its dependencies, and so on.
+      convertQuadletToUnits =
+        finalQuadletAttrs: writtenFiles:
+        mapAttrs (
+          qName: qVal:
+          let
+            quadletDeps = map (dep: toString writtenFiles.${dep}) (utils.getDependencies qName qVal);
+            recursiveExpectedUnits = unitFilesFor qName qVal true;
+          in
+          pkgs.runCommand "quadlet-build-${qName}" { } ''
+            mkdir -p $out
+            QUADLET_UNIT_DIRS="${writtenFiles.${qName}}${
+              optionalString (quadletDeps != [ ]) ":${concatStringsSep ":" quadletDeps}"
+            }" ${osConfig.virtualisation.podman.package}/libexec/podman/quadlet -v -user $out
 
-      allQuadletsDir = pkgs.linkFarm "quadlets-src" (
-        mapAttrs (qName: qVal: pkgs.writeText qName (toSystemdUnit qVal)) finalConfig
-      );
+            (
+              cd $out
+              for file in $(find . -type f | sed 's|^\./||'); do
+                substituteInPlace "$file" \
+                  --replace-quiet ${writtenFiles.${qName}}/\$\{XDG_RUNTIME_DIR} \$\{XDG_RUNTIME_DIR} \
+                  --replace-quiet \\x20 " "
+              done
+            )
 
-      # Phase 2 & 3 - Generating using `pkgs.runCommand` and verification of list
-      generatedUnits = pkgs.runCommand "quadlet-units" { } ''
-        mkdir -p $out
-        QUADLET_UNIT_DIRS=${allQuadletsDir} ${osConfig.virtualisation.podman.package}/libexec/podman/quadlet -user $out
-
-        (
-          cd $out
-          for file in $(find . -type f | sed 's|^\./||'); do
-            substituteInPlace "$file" \
-              --replace-quiet ${allQuadletsDir}/\$\{XDG_RUNTIME_DIR} \$\{XDG_RUNTIME_DIR} \
-              --replace-quiet \\x20 " "
-            ${optionalString cfg.stripSourcePath ''
-              sed -i '/^SourcePath=/d' "$file"
-            ''}
-          done
-        )
-
-        expected=${escapeShellArg (concatStringsSep "\n" allUnitFiles)}
-        while IFS= read -r f; do
-          if ! grep -qxF -- "$f" <<< "$expected"; then
-            echo "[quadlet-generator] unexpected generator output: $f" >&2
-            exit 1
-          fi
-        done < <(cd $out && find . \( -type f -o -type l \) | sed 's|^\./||' | sort)
-      '';
+            expected=${escapeShellArg (concatStringsSep "\n" recursiveExpectedUnits)}
+            while IFS= read -r f; do
+              if ! grep -qxF -- "$f" <<< "$expected"; then
+                echo "[quadlet-generator] unexpected generator output: $f" >&2
+                exit 1
+              fi
+            done < <(cd $out && find . \( -type f -o -type l \) | sed 's|^\./||' | sort)
+          ''
+        ) finalQuadletAttrs;
     in
     {
       programs.quadlets.preprocessors = builtInPreprocessors;
-
-      inherit assertions;
+      programs.quadlets.buildQuadlets = pkgs.symlinkJoin {
+        name = "quadlet-units";
+        paths = attrValues (convertQuadletToUnits finalBuildConfig writtenBuildQuadlets);
+      };
 
       # Phase 3: Final linking
-      xdg.configFile = genAttrs (map (f: "systemd/user/${f}") allUnitFiles) (f: {
-        source = "${generatedUnits}/${removePrefix "systemd/user/" f}";
-      });
+      # Here, only units belonging to its own respective quadlet are linked.
+      # This is unlike the check above, since we want to avoid collisions, due to
+      # different parameter ordering in ExecStart=.
+      xdg.configFile = foldl' (acc: elem: acc // elem) { } (
+        mapAttrsToList (
+          qName: outDir:
+          let
+            quadletUnitNames = unitFilesFor qName finalConfig.${qName} false;
+            quadletUnitsMapped = listToAttrs (
+              map (svc: nameValuePair "systemd/user/${svc}" { source = "${outDir}/${svc}"; }) quadletUnitNames
+            );
+          in
+          quadletUnitsMapped
+        ) (convertQuadletToUnits finalConfig writtenQuadlets)
+      );
     }
   );
 }

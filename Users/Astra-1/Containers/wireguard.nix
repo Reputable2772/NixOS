@@ -145,7 +145,10 @@ in
           nets = utils.convertToList (quadlet.Container.Network or null);
           isOnWg = elem "wireguard.network" nets;
           isTarget =
-            utils.isContainer && isOnWg && cName != "wireguard" && (options.wireguardRouting or true);
+            utils.isContainer _name quadlet
+            && isOnWg
+            && cName != "wireguard"
+            && (options.wireguardRouting or true);
 
           routeScript = mkRouteScript cName;
           existingPost = utils.convertToList (quadlet.Service.ExecStartPost or null);
