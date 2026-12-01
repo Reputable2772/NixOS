@@ -449,7 +449,7 @@ rec {
           # Reference to all peers that connect here.
           peers = {
             wickedwizard = wickedwizard.containers.wireguard;
-            maintenance = maintenance.containers.wireguard;
+            # maintenance = maintenance.containers.wireguard;
           };
         };
       };
