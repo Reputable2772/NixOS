@@ -4,6 +4,5 @@
   imports = [
     ./bottom.nix
     ./tmux.nix
-    ./wireguard.nix
   ];
 }
