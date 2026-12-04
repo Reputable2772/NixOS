@@ -44,7 +44,6 @@
       Environment = [
         "N8N_RUNNERS_MODE=external"
         "N8N_UNVERIFIED_PACKAGES_ENABLED=true"
-        "N8N_NATIVE_PYTHON_RUNNER=true"
         "N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0"
         "N8N_RUNNERS_TASK_TIMEOUT=300"
       ];
@@ -63,10 +62,11 @@
       Network = "n8n.network";
       Environment = [
         "N8N_RUNNERS_TASK_BROKER_URI=http://n8n:5679"
+        "N8N_RUNNERS_TASK_TIMEOUT=300"
       ];
       EnvironmentFile = config.secretspec.secrets.profiles.astra-1.N8N_RUNNERS_AUTH_TOKEN.envPath;
       Volume = [
-        # Taken from https://github.com/n8n-io/n8n/blob/5f92be5fabfcbd119d364cf4566f679a48acb227/docker/images/runners/n8n-task-runners.json
+        # Taken from https://github.com/n8n-io/n8n/blob/b066ffa4ef23004459830f82d3fcf1683fcc96ac/docker/images/runners/n8n-task-runners.json
         # Don't remove and assume default config. This config is necessary for multiple runners,
         # since each runner requires its own health-check-server-port and that is not configured
         # by default.
@@ -81,6 +81,7 @@
                   args = [
                     "--disallow-code-generation-from-strings"
                     "--disable-proto=delete"
+                    "--no-experimental-webstorage"
                     "/opt/runners/task-runner-javascript/dist/start.js"
                   ];
                   health-check-server-port = "5681";
@@ -90,6 +91,8 @@
                     "NODE_OPTIONS"
                     "NODE_PATH"
                     "N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT"
+                    "N8N_RUNNERS_GRACEFUL_SHUTDOWN_TIMEOUT"
+                    "N8N_RUNNERS_SHUTDOWN_FORCE_KILL_MARGIN"
                     "N8N_RUNNERS_TASK_TIMEOUT"
                     "N8N_RUNNERS_MAX_CONCURRENCY"
                     "N8N_SENTRY_DSN"
@@ -121,6 +124,7 @@
                     "PATH"
                     "N8N_RUNNERS_LAUNCHER_LOG_LEVEL"
                     "N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT"
+                    "N8N_RUNNERS_GRACEFUL_SHUTDOWN_TIMEOUT"
                     "N8N_RUNNERS_TASK_TIMEOUT"
                     "N8N_RUNNERS_MAX_CONCURRENCY"
                     "N8N_SENTRY_DSN"
