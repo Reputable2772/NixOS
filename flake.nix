@@ -42,6 +42,7 @@
       url = "github:srid/devour-flake";
       flake = false;
     };
+    antigravity.url = "github:jacopone/antigravity-nix";
 
     # Require manual updates, nix flake update will not work.
     # We don't really want it to work either.
