@@ -1,6 +1,7 @@
 {
   imports = [
     ./avahi.nix
+    ./cachix-agent.nix
     ./flatpak.nix
     ./keyring.nix
     ./libinput.nix
