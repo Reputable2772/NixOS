@@ -103,15 +103,12 @@ in
       Image = "docker.io/nousresearch/hermes-agent:latest";
       Exec = "gateway run";
       Network = "caddy.network";
-      # Map host astra-1 user to container UID/GID 10000 (the internal hermes user)
-      # while quadlets.nix's --user 0:0 starts s6-overlay /init as container root.
-      UserNS = "keep-id:uid=10000,gid=10000";
       EnvironmentFile = config.secretspec.secrets.scopes.hermes.path;
       Environment = [
         "OPENAI_BASE_URL=http://freellmapi:3001/v1"
       ];
       Volume = [
-        "data:/opt/data"
+        "hermes.volume:/opt/data"
         "${config.xdg.configHome}/hermes/config.yaml:/opt/data/config.yaml:ro:noMap"
         "${soulMd}:/opt/data/SOUL.md:ro:noMap"
         "${skillMd}:/opt/data/skills/proactive-notes-tasks/SKILL.md:ro:noMap"
@@ -128,4 +125,6 @@ in
       HealthRetries = 3;
     };
   };
+
+  programs.quadlets.quadlets."hermes.volume".Volume.VolumeName = "hermes";
 }
