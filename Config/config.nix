@@ -371,6 +371,10 @@ rec {
           dir = null;
           env = null;
         };
+        hermes = {
+          dir = null;
+          env = [ "TZ=${system.timezone}" ];
+        };
       };
     };
     remotebuild = {
