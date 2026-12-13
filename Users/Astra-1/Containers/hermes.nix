@@ -16,6 +16,7 @@ let
     };
     timezone = "Asia/Kolkata";
     cron.allow_agent_scheduling = true;
+    skills.external_dirs = [ "/etc/hermes/skills" ];
     platform_toolsets.telegram = [
       "file"
       "memory"
@@ -111,7 +112,7 @@ in
         "hermes.volume:/opt/data"
         "${config.xdg.configHome}/hermes/config.yaml:/opt/data/config.yaml:ro:noMap"
         "${soulMd}:/opt/data/SOUL.md:ro:noMap"
-        "${skillMd}:/opt/data/skills/proactive-notes-tasks/SKILL.md:ro:noMap"
+        "${skillMd}:/etc/hermes/skills/proactive-notes-tasks/SKILL.md:ro:noMap"
       ];
       NoNewPrivileges = true;
       Label = [ "wud.watch.digest=true" ];
