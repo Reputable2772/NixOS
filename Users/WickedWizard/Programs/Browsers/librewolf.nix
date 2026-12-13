@@ -24,7 +24,7 @@
     Version=2
   '';
 
-  xdg.autostart.flatpaks = [ "io.gitlab.librewolf-community" ];
+  # xdg.autostart.flatpaks = [ "io.gitlab.librewolf-community" ];
 
   wayland.windowManager.hyprland.settings = {
     bind = [
