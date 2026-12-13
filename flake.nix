@@ -122,7 +122,7 @@
           };
 
           "astra-1" = nixpkgs.lib.nixosSystem {
-            system = system;
+            inherit system;
             specialArgs = _specialArgs pkgs system;
             modules = [
               ./Modules/System
@@ -132,8 +132,19 @@
             ];
           };
 
+          "astra-2" = nixpkgs.lib.nixosSystem {
+            inherit system;
+            specialArgs = _specialArgs pkgs system;
+            modules = [
+              ./Modules/System
+              ./System/Common
+              ./System/Astra-2
+              configUserMapper
+            ];
+          };
+
           "rescue" = nixpkgs.lib.nixosSystem {
-            system = "x86_64-linux";
+            inherit system;
             specialArgs = {
               inherit inputs;
               lib' = import ./lib { inherit pkgs; };

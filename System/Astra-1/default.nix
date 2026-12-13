@@ -1,10 +1,8 @@
 {
   imports = [
-    ./cachix-agent.nix
+    ../Common/Server
     ./hardware-configuration.nix
-    ./networking.nix
-    ./openssh.nix
+    ./misc.nix
     ./users.nix
-    ./virtualisation.nix
   ];
 }

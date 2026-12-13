@@ -63,6 +63,15 @@ rec {
       };
     };
 
+    astra-2 = {
+      secrets = {
+        encryption = {
+          pkeyfile = "/etc/ssh/Astra-2";
+          key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINBXknUr4m74PhyRknmpkFPIoE83YfGPzcUUfIGjCNhN";
+        };
+      };
+    };
+
     rescue = { };
   };
 
@@ -374,6 +383,27 @@ rec {
         hermes = {
           dir = null;
           env = [ "TZ=${system.timezone}" ];
+        };
+      };
+    };
+    astra-2 = rec {
+      home = _home.astra-2 or "";
+      secrets = rec {
+        encryption = {
+          key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAYB8ZYh+Qv7DLeC0Ra2c3z4ftcc7zQonWqeGL+pTOs6";
+          pkeyfile = "${home}/.ssh/astra-2";
+        };
+        ssh = encryption;
+      };
+      dir.containers = "/mnt/selfhosted/Containers";
+      containers = {
+        caddy = {
+          dir = null;
+          env = null;
+        };
+        crowdsec = {
+          dir = null;
+          env = null;
         };
       };
     };

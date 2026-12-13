@@ -10,18 +10,18 @@
 }:
 {
   users.mutableUsers = false;
-  secretspec.config.profiles.astra-1 = {
+  secretspec.config.profiles.${config.networking.hostName} = {
     ROOT_PASSWORD.description = "Hashed Password for root user";
-    ASTRA_1_PASSWORD.description = "Hashed Password for astra-1 user";
+    ASTRA_1_PASSWORD.description = "Hashed Password for ${config.networking.hostName} user";
   };
 
   users.users.root.hashedPasswordFile =
-    config.secretspec.secrets.profiles.astra-1.ROOT_PASSWORD.plainPath;
-  users.users.astra-1 = {
+    config.secretspec.secrets.profiles.${config.networking.hostName}.ROOT_PASSWORD.plainPath;
+  users.users.${config.networking.hostName} = {
     isNormalUser = true;
-    home = "/home/astra-1";
+    home = "/home/${config.networking.hostName}";
     # Description of all users should container their folder name.
-    description = "astra-1";
+    description = "${config.networking.hostName}";
     # Fixes https://github.com/GPUOpen-Drivers/AMDVLK/issues/310
     extraGroups = [
       "wheel"
@@ -35,9 +35,10 @@
       "libvirtd"
     ];
     # shell = pkgs.zsh;
-    hashedPasswordFile = config.secretspec.secrets.profiles.astra-1.ASTRA_1_PASSWORD.plainPath;
+    hashedPasswordFile =
+      config.secretspec.secrets.profiles.${config.networking.hostName}.ASTRA_1_PASSWORD.plainPath;
     linger = true;
-    openssh.authorizedKeys.keys = [ config'.users.astra-1.secrets.ssh.key ];
+    openssh.authorizedKeys.keys = [ config'.users.${config.networking.hostName}.secrets.ssh.key ];
   };
 
   home-manager = {
@@ -49,12 +50,12 @@
     verbose = true;
     sharedModules = [ ../../Modules/Home-Manager ];
     users = {
-      astra-1 = {
+      ${config.networking.hostName} = {
         imports = [
           ../../Users/Astra-1/home.nix
           {
             home.stateVersion = "26.05";
-            _module.args.config' = config'.users.astra-1;
+            _module.args.config' = config'.users.${config.networking.hostName};
           }
         ];
       };
