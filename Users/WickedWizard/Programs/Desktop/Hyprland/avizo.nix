@@ -47,6 +47,15 @@ in
       }
       {
         _args = [
+          "XF86AudioMicMute"
+          (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("${volume} -m toggle-mute")'')
+          {
+            locked = true;
+          }
+        ];
+      }
+      {
+        _args = [
           "XF86MonBrightnessUp"
           (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("${brightness} -d + 2")'')
           {
