@@ -288,7 +288,25 @@ in
       };
     };
 
+    programs.quadlets.quadlets."assignment1-wt.container" = {
+      Container = {
+        ContainerName = "assignment1-wt";
+        Network = "caddy.network";
+        Image = "ghcr.io/prakishivu05-bot/assignment1-wt:latest";
+      };
+    };
+
+    programs.quadlets.quadlets."assignment2-wt.container" = {
+      Container = {
+        ContainerName = "assignment2-wt";
+        Network = "caddy.network";
+        Image = "ghcr.io/prakishivu05-bot/assignment2-wt:latest";
+      };
+    };
+
     containers.caddy.services.resume = "resume:3030";
     containers.caddy.services.form = "form:80";
+    containers.caddy.services.prakhyath-resume = "assignment1-wt:80";
+    containers.caddy.services.prakhyath-form = "assignment2-wt:80";
   };
 }
