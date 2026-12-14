@@ -83,12 +83,13 @@ jobs:
               exit "$rc"
             fi
           fi
+          echo ${{ github.base_ref }} ${{ github.head_ref }} ${{ github.ref }} ${{ github.ref_name }}
 
       - name: Activate Cachix deployment
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
           CACHIX_ACTIVATE_TOKEN: ${{ secrets.CACHIX_ACTIVATE_TOKEN }}
-        if: github.base_ref == 'master'
+        if: github.ref_name == 'master'
         run: |
           cat deploy.json
           nix develop .#ci --command cachix deploy activate deploy.json --async
