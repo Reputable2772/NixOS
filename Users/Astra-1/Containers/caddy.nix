@@ -289,6 +289,6 @@ in
     };
 
     containers.caddy.services.resume = "resume:3030";
-    containers.caddy.services.form = "form:8080";
+    containers.caddy.services.form = "form:80";
   };
 }
