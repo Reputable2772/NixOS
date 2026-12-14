@@ -58,7 +58,7 @@ rec {
       secrets = {
         encryption = {
           pkeyfile = "/etc/ssh/Astra-1";
-          key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINBXknUr4m74PhyRknmpkFPIoE83YfGPzcUUfIGjCNhN";
+          key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK9+OYOgYBmUORktAyN7ZBNjFLpqD80Km2nk8n5sMBPg";
         };
       };
     };

@@ -14,7 +14,7 @@ let
       base_url = "http://freellmapi:3001/v1";
       default = "@HERMES_MODEL@";
     };
-    timezone = "Asia/Kolkata";
+    timezone = osConfig.time.timeZone;
     cron.allow_agent_scheduling = true;
     skills.external_dirs = [ "/etc/hermes/skills" ];
     platform_toolsets.telegram = [
