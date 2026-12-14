@@ -83,7 +83,6 @@ jobs:
               exit "$rc"
             fi
           fi
-          echo ${{ github.base_ref }} ${{ github.head_ref }} ${{ github.ref }} ${{ github.ref_name }}
 
       - name: Activate Cachix deployment
         env:
