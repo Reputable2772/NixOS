@@ -271,5 +271,24 @@ in
         COPY --from=builder /usr/bin/caddy /usr/bin/caddy
       '';
     };
+
+    programs.quadlets.quadlets."resume.container" = {
+      Container = {
+        ContainerName = "resume";
+        Network = "caddy.network";
+        Image = "ghcr.io/reputable2772/wt-lab/resume:latest";
+      };
+    };
+
+    programs.quadlets.quadlets."form.container" = {
+      Container = {
+        ContainerName = "resume";
+        Network = "caddy.network";
+        Image = "ghcr.io/reputable2772/wt-lab/form:latest";
+      };
+    };
+
+    containers.caddy.services.resume = "resume:3030";
+    containers.caddy.services.form = "form:8080";
   };
 }
