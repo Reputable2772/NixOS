@@ -10,7 +10,7 @@
     };
   };
   fileSystems."/boot/efi" = {
-    device = "/dev/disk/by-uuid/6F9B-0E15";
+    device = "/dev/disk/by-uuid/DC52-78C1";
     fsType = "vfat";
   };
   boot.initrd.availableKernelModules = [
