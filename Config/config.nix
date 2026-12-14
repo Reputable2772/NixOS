@@ -395,7 +395,7 @@ rec {
         };
         ssh = encryption;
       };
-      dir.containers = "/mnt/selfhosted/Containers";
+      dir.containers = "/mnt/astra-2/Containers";
       containers = {
         caddy = {
           dir = null;
