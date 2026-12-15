@@ -50,6 +50,7 @@ in
       Container = {
         ContainerName = "guardiangrid-mongo";
         Image = "docker.io/library/mongo:7";
+        Pull = "always";
         Network = "guardiangrid.network";
         NetworkAlias = [ "mongo" ];
         Volume = [
@@ -82,6 +83,7 @@ in
       Container = {
         ContainerName = "guardiangrid-backend";
         Image = "ghcr.io/utpalkumar-18/guardiangrid-backend:latest";
+        Pull = "always";
         Network = "guardiangrid.network";
         NetworkAlias = [ "backend" ];
         EnvironmentFile = config.secretspec.secrets.scopes.guardiangrid-backend.path;
@@ -119,6 +121,7 @@ in
       Container = {
         ContainerName = "guardiangrid-frontend";
         Image = "ghcr.io/utpalkumar-18/guardiangrid-frontend:latest";
+        Pull = "always";
         Network = [
           "guardiangrid.network"
           "caddy.network"
@@ -149,6 +152,7 @@ in
       Container = {
         ContainerName = "guardiangrid-admin";
         Image = "ghcr.io/utpalkumar-18/guardiangrid-admin:latest";
+        Pull = "always";
         Network = [
           "guardiangrid.network"
           "caddy.network"
