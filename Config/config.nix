@@ -380,10 +380,6 @@ rec {
           dir = null;
           env = null;
         };
-        hermes = {
-          dir = null;
-          env = [ "TZ=${system.timezone}" ];
-        };
       };
     };
     astra-2 = rec {
@@ -404,6 +400,10 @@ rec {
         crowdsec = {
           dir = null;
           env = null;
+        };
+        hermes = {
+          dir = null;
+          env = [ "TZ=${system.timezone}" ];
         };
       };
     };

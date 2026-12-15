@@ -62,7 +62,7 @@ let
 in
 {
   secretspec.config = {
-    profiles.astra-1 = {
+    profiles.astra-2 = {
       TELEGRAM_BOT_TOKEN.description = "Telegram bot token from @BotFather for Hermes Agent.";
       TELEGRAM_ALLOWED_USERS.description = "Comma-separated numeric Telegram user IDs allowed to interact with Hermes.";
       TELEGRAM_HOME_CHANNEL.description = "Telegram chat ID for proactive reminders & briefings (usually your numeric Telegram user ID).";
@@ -86,7 +86,7 @@ in
   xdg.configFile."hermes/config.yaml".source = yaml.generate "config.yaml" hermesConfig;
 
   secretspec.runtimeSecretReplacements."${config.xdg.configHome}/hermes/config.yaml" = {
-    "@HERMES_MODEL@" = config.secretspec.secrets.profiles.astra-1.HERMES_MODEL.plainPath;
+    "@HERMES_MODEL@" = config.secretspec.secrets.profiles.astra-2.HERMES_MODEL.plainPath;
   };
 
   programs.quadlets.quadlets."hermes.container" = {
