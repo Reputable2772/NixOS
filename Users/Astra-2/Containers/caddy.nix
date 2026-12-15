@@ -231,6 +231,9 @@ in
       ];
     };
 
+    programs.quadlets.quadlets."caddy-config.volume".Volume.VolumeName = "caddy-config";
+    programs.quadlets.quadlets."caddy-data.volume".Volume.VolumeName = "caddy-data";
+
     programs.quadlets.quadlets."caddy.container" = {
       Container = {
         ContainerName = "caddy";
@@ -239,8 +242,8 @@ in
         Image = "ghcr.io/reputable2772/caddy:latest";
         Volume = [
           "${caddyFile}:/etc/caddy/Caddyfile:noMap"
-          "config:/config"
-          "data:/data"
+          "caddy-config.volume:/config"
+          "caddy-data.volume:/data"
           "crowdsec-logs.volume:/logs"
         ];
         # Can't get WUD to watch the Docker Registry
