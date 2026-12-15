@@ -66,7 +66,7 @@ in
         HealthStartPeriod = "30s";
       };
 
-      Service.Restart = "unless-stopped";
+      Service.Restart = "always";
     };
 
     "crl-backend.container" = {
@@ -76,7 +76,7 @@ in
       };
 
       Service = {
-        Restart = "unless-stopped";
+        Restart = "always";
         ExecStartPre = [
           "${podman} wait --condition healthy crl-mysql"
         ];
@@ -127,7 +127,7 @@ in
       };
 
       Service = {
-        Restart = "unless-stopped";
+        Restart = "always";
         ExecStartPre = [
           "${podman} wait --condition healthy crl-backend"
         ];
