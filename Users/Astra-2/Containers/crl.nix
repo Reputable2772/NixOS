@@ -10,11 +10,29 @@ in
 {
   secretspec.config = {
     profiles.astra-2 = {
-      DB_PASSWORD.description = "MySQL application user password for Campus Resolve Ledger.";
-      MYSQL_PASSWORD.description = "MySQL application user password for Campus Resolve Ledger (must match DB_PASSWORD).";
-      MYSQL_ROOT_PASSWORD.description = "MySQL root password for Campus Resolve Ledger.";
-      JWT_SECRET.description = "HS256 JWT signing secret (>= 32 chars) for Campus Resolve Ledger.";
-      CLIENT_URL.description = "Public frontend origin URL for Campus Resolve Ledger CORS (e.g. https://crl.example.com).";
+      DB_PASSWORD = {
+        description = "MySQL application user password for Campus Resolve Ledger.";
+        ref.item = "MYSQL_PASSWORD";
+      };
+      MYSQL_PASSWORD = {
+        description = "MySQL application user password for Campus Resolve Ledger.";
+        type = "password";
+        generate = true;
+      };
+      MYSQL_ROOT_PASSWORD = {
+        description = "MySQL root password for Campus Resolve Ledger.";
+        type = "password";
+        generate = true;
+      };
+      JWT_SECRET = {
+        description = "HS256 JWT signing secret (>= 32 chars) for Campus Resolve Ledger.";
+        type = "password";
+        generate = true;
+      };
+      CLIENT_URL = {
+        description = "Public frontend origin URL for Campus Resolve Ledger CORS.";
+        composed = "https://crl.\${HOST_DOMAIN}";
+      };
     };
 
     scopes.crl-mysql.secrets = [
