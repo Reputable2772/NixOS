@@ -161,6 +161,9 @@ in
           "crl.network"
           "caddy.network"
         ];
+        # Override unitDefaults' `--user 0:0` so nginx-unprivileged runs as its image USER (101)
+        # instead of UID 0 attempting to chown /tmp/proxy_temp under DropCapability = [ "ALL" ].
+        PodmanArgs = [ ];
         NoNewPrivileges = true;
         DropCapability = [ "ALL" ];
         Label = [ "wud.watch.digest=true" ];
