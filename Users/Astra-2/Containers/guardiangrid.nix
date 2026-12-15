@@ -35,6 +35,10 @@ in
         required = false;
         default = "";
       };
+      SMTP_FROM = {
+        description = "Sender address for GuardianGrid alert emails.";
+        composed = "GuardianGrid Alerts <\${SMTP_USER}>";
+      };
     };
 
     scopes.guardiangrid-backend.secrets = [
@@ -43,6 +47,7 @@ in
       "CORS_ALLOWED_ORIGINS"
       "SMTP_USER"
       "SMTP_PASS"
+      "SMTP_FROM"
     ];
   };
 
@@ -70,9 +75,9 @@ in
           "guardiangrid-mongo.volume:/data/db"
         ];
         Label = [ "wud.watch.digest=true" ];
-        HealthCmd = ''mongosh --eval "db.adminCommand('ping')" --quiet'';
-        HealthInterval = "10s";
-        HealthTimeout = "5s";
+        HealthCmd = "bash -c 'exec 3<>/dev/tcp/127.0.0.1/27017' ";
+        HealthInterval = "30s";
+        HealthTimeout = "10s";
         HealthRetries = 5;
         HealthStartPeriod = "20s";
       };
@@ -109,17 +114,16 @@ in
           "ESCALATION_TIER2_SECONDS=180"
           "ESCALATION_TIER3_SECONDS=120"
           "ESCALATION_EXPIRE_SECONDS=300"
-          "SMTP_HOST="
+          "SMTP_HOST=smtp.gmail.com"
           "SMTP_PORT=587"
           "SMTP_SECURE=false"
-          "SMTP_FROM=GuardianGrid Alerts <alerts@guardiangrid.local>"
         ];
         NoNewPrivileges = true;
         DropCapability = [ "ALL" ];
         Label = [ "wud.watch.digest=true" ];
         HealthCmd = ''node -e "fetch('http://127.0.0.1:5000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"'';
         HealthInterval = "30s";
-        HealthTimeout = "5s";
+        HealthTimeout = "15s";
         HealthRetries = 3;
         HealthStartPeriod = "20s";
       };

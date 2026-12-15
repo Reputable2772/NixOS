@@ -158,8 +158,6 @@ in
           "${config.xdg.configHome}/crl/smtp.env"
         ];
         Environment = [
-          "NODE_ENV=production"
-          "PORT=5000"
           "TRUST_PROXY=1"
           "JWT_EXPIRES_IN=1d"
           "DB_HOST=mysql"
@@ -168,23 +166,12 @@ in
           "DB_USER=crl_app"
           "DB_CONNECTION_LIMIT=10"
           "DB_SSL=false"
-          "UPLOAD_STORAGE_DIR=/var/lib/crl/uploads"
           "LIFECYCLE_V2_ENABLED=false"
           "SCHEDULER_INTERVAL_MS=60000"
           "DISABLE_SCHEDULER=false"
-          "AI_ENABLED=false"
-          "AI_PRIMARY_PROVIDER=groq"
-          "GROQ_MODEL=llama-3.3-70b-versatile"
-          "EMAIL_ENABLED=false"
-          "EMAIL_HOST="
-          "EMAIL_PORT=587"
-          "EMAIL_SECURE=false"
-          "EMAIL_FROM="
-          "EMAIL_REPLY_TO="
-          "SMTP_HOST="
-          "SMTP_PORT=587"
-          "SMTP_SECURE=false"
-          "SMTP_FROM="
+          "AI_ENABLED=true"
+          "GROQ_MODEL=openai/gpt-oss-120b"
+          "EMAIL_ENABLED=true"
         ];
         Volume = [
           "crl-uploads.volume:/var/lib/crl/uploads"
@@ -192,9 +179,9 @@ in
         NoNewPrivileges = true;
         DropCapability = [ "ALL" ];
         Label = [ "wud.watch.digest=true" ];
-        HealthCmd = ''node -e "fetch('http://127.0.0.1:5000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"'';
+        HealthCmd = "wget -qO- http://127.0.0.1:5000/api/health >/dev/null || exit 1";
         HealthInterval = "30s";
-        HealthTimeout = "5s";
+        HealthTimeout = "15s";
         HealthRetries = 3;
         HealthStartPeriod = "20s";
       };
