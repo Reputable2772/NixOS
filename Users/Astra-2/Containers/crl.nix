@@ -62,6 +62,7 @@ in
       Container = {
         ContainerName = "crl-mysql";
         Image = "docker.io/library/mysql:8.0";
+        Pull = "always";
         Network = "crl.network";
         NetworkAlias = [ "mysql" ];
         EnvironmentFile = config.secretspec.secrets.scopes.crl-mysql.path;
@@ -103,6 +104,7 @@ in
       Container = {
         ContainerName = "crl-backend";
         Image = "ghcr.io/prakishivu05-bot/campus-resolve-ledger/backend:latest";
+        Pull = "always";
         Network = "crl.network";
         NetworkAlias = [ "backend" ];
         EnvironmentFile = config.secretspec.secrets.scopes.crl-backend.path;
@@ -154,6 +156,7 @@ in
       Container = {
         ContainerName = "crl-frontend";
         Image = "ghcr.io/prakishivu05-bot/campus-resolve-ledger/frontend:latest";
+        Pull = "always";
         Network = [
           "crl.network"
           "caddy.network"
