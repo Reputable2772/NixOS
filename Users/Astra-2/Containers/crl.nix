@@ -1,0 +1,154 @@
+{
+  osConfig,
+  config,
+  lib,
+  ...
+}:
+let
+  podman = lib.getExe osConfig.virtualisation.podman.package;
+in
+{
+  secretspec.config = {
+    profiles.astra-2 = {
+      DB_PASSWORD.description = "MySQL application user password for Campus Resolve Ledger.";
+      MYSQL_PASSWORD.description = "MySQL application user password for Campus Resolve Ledger (must match DB_PASSWORD).";
+      MYSQL_ROOT_PASSWORD.description = "MySQL root password for Campus Resolve Ledger.";
+      JWT_SECRET.description = "HS256 JWT signing secret (>= 32 chars) for Campus Resolve Ledger.";
+      CLIENT_URL.description = "Public frontend origin URL for Campus Resolve Ledger CORS (e.g. https://crl.example.com).";
+    };
+
+    scopes.crl-mysql.secrets = [
+      "MYSQL_PASSWORD"
+      "MYSQL_ROOT_PASSWORD"
+    ];
+
+    scopes.crl-backend.secrets = [
+      "DB_PASSWORD"
+      "JWT_SECRET"
+      "CLIENT_URL"
+    ];
+  };
+
+  containers.caddy.services.crl = "crl-frontend:8080";
+
+  programs.quadlets.quadlets = {
+    "crl.network".Network = {
+      NetworkName = "crl";
+      Driver = "bridge";
+    };
+
+    "crl-mysql.volume".Volume.VolumeName = "crl-mysql";
+    "crl-uploads.volume".Volume.VolumeName = "crl-uploads";
+
+    "crl-mysql.container" = {
+      Container = {
+        ContainerName = "crl-mysql";
+        Image = "docker.io/library/mysql:8.0";
+        Network = "crl.network";
+        NetworkAlias = [ "mysql" ];
+        EnvironmentFile = config.secretspec.secrets.scopes.crl-mysql.path;
+        Environment = [
+          "MYSQL_DATABASE=campus_resolve_ledger_prod"
+          "MYSQL_USER=crl_app"
+        ];
+        Exec = [
+          "--character-set-server=utf8mb4"
+          "--collation-server=utf8mb4_unicode_ci"
+          "--default-authentication-plugin=mysql_native_password"
+        ];
+        Volume = [
+          "crl-mysql.volume:/var/lib/mysql"
+        ];
+        HealthCmd = ''mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent'';
+        HealthInterval = "10s";
+        HealthTimeout = "5s";
+        HealthRetries = 10;
+        HealthStartPeriod = "30s";
+      };
+
+      Service.Restart = "unless-stopped";
+    };
+
+    "crl-backend.container" = {
+      Unit = {
+        After = [ "crl-mysql.service" ];
+        Requires = [ "crl-mysql.service" ];
+      };
+
+      Service = {
+        Restart = "unless-stopped";
+        ExecStartPre = [
+          "${podman} wait --condition healthy crl-mysql"
+        ];
+      };
+
+      Container = {
+        ContainerName = "crl-backend";
+        Image = "ghcr.io/prakishivu05-bot/campus-resolve-ledger/backend:latest";
+        Network = "crl.network";
+        NetworkAlias = [ "backend" ];
+        EnvironmentFile = config.secretspec.secrets.scopes.crl-backend.path;
+        Environment = [
+          "NODE_ENV=production"
+          "PORT=5000"
+          "TRUST_PROXY=1"
+          "JWT_EXPIRES_IN=1d"
+          "DB_HOST=mysql"
+          "DB_PORT=3306"
+          "DB_NAME=campus_resolve_ledger_prod"
+          "DB_USER=crl_app"
+          "DB_CONNECTION_LIMIT=10"
+          "DB_SSL=false"
+          "UPLOAD_STORAGE_DIR=/var/lib/crl/uploads"
+          "LIFECYCLE_V2_ENABLED=false"
+          "SCHEDULER_INTERVAL_MS=60000"
+          "DISABLE_SCHEDULER=false"
+          "AI_ENABLED=false"
+          "EMAIL_ENABLED=false"
+        ];
+        Volume = [
+          "crl-uploads.volume:/var/lib/crl/uploads"
+        ];
+        NoNewPrivileges = true;
+        DropCapability = [ "ALL" ];
+        Label = [ "wud.watch.digest=true" ];
+        HealthCmd = ''node -e "fetch('http://127.0.0.1:5000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"'';
+        HealthInterval = "30s";
+        HealthTimeout = "5s";
+        HealthRetries = 3;
+        HealthStartPeriod = "20s";
+      };
+    };
+
+    "crl-frontend.container" = {
+      Unit = {
+        After = [ "crl-backend.service" ];
+        Requires = [ "crl-backend.service" ];
+      };
+
+      Service = {
+        Restart = "unless-stopped";
+        ExecStartPre = [
+          "${podman} wait --condition healthy crl-backend"
+        ];
+      };
+
+      Container = {
+        ContainerName = "crl-frontend";
+        Image = "ghcr.io/prakishivu05-bot/campus-resolve-ledger/frontend:latest";
+        Network = [
+          "crl.network"
+          "caddy.network"
+        ];
+        NoNewPrivileges = true;
+        DropCapability = [ "ALL" ];
+        Label = [ "wud.watch.digest=true" ];
+        HealthCmd = "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1";
+        HealthInterval = "30s";
+        HealthTimeout = "5s";
+        HealthRetries = 3;
+        HealthStartPeriod = "10s";
+      };
+    };
+  };
+}
