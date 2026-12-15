@@ -24,12 +24,25 @@ in
         description = "Comma-separated allowed CORS origins for GuardianGrid backend.";
         composed = "https://guardiangrid.\${HOST_DOMAIN},https://guardiangrid-admin.\${HOST_DOMAIN}";
       };
+      SMTP_USER = {
+        description = "Optional SMTP username for GuardianGrid alert emails.";
+        required = false;
+        default = "";
+      };
+      SMTP_PASS = {
+        description = "Optional SMTP password for GuardianGrid alert emails.";
+        type = "password";
+        required = false;
+        default = "";
+      };
     };
 
     scopes.guardiangrid-backend.secrets = [
       "JWT_ACCESS_SECRET"
       "JWT_REFRESH_SECRET"
       "CORS_ALLOWED_ORIGINS"
+      "SMTP_USER"
+      "SMTP_PASS"
     ];
   };
 
@@ -93,6 +106,13 @@ in
           "MONGODB_URI=mongodb://mongo:27017/guardiangrid"
           "ACCESS_TOKEN_EXPIRY=15m"
           "REFRESH_TOKEN_EXPIRY=7d"
+          "ESCALATION_TIER2_SECONDS=180"
+          "ESCALATION_TIER3_SECONDS=120"
+          "ESCALATION_EXPIRE_SECONDS=300"
+          "SMTP_HOST="
+          "SMTP_PORT=587"
+          "SMTP_SECURE=false"
+          "SMTP_FROM=GuardianGrid Alerts <alerts@guardiangrid.local>"
         ];
         NoNewPrivileges = true;
         DropCapability = [ "ALL" ];

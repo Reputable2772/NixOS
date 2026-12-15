@@ -33,6 +33,38 @@ in
         description = "Public frontend origin URL for Campus Resolve Ledger CORS.";
         composed = "https://crl.\${HOST_DOMAIN}";
       };
+      GROQ_API_KEY = {
+        description = "Optional Groq API key for Resolve AI.";
+        required = false;
+        default = "";
+      };
+      EMAIL_USER = {
+        description = "Optional outbound email username.";
+        required = false;
+        default = "";
+      };
+      EMAIL_PASS = {
+        description = "Optional outbound email password.";
+        type = "password";
+        required = false;
+        default = "";
+      };
+      CRL_SMTP_USER = {
+        description = "Optional SMTP username for Campus Resolve Ledger outbound email.";
+        required = false;
+        default = "";
+      };
+      CRL_SMTP_PASS = {
+        description = "Optional SMTP password for Campus Resolve Ledger outbound email.";
+        type = "password";
+        required = false;
+        default = "";
+      };
+      RESEND_API_KEY = {
+        description = "Optional Resend API key for outbound email.";
+        required = false;
+        default = "";
+      };
     };
 
     scopes.crl-mysql.secrets = [
@@ -44,7 +76,21 @@ in
       "DB_PASSWORD"
       "JWT_SECRET"
       "CLIENT_URL"
+      "GROQ_API_KEY"
+      "EMAIL_USER"
+      "EMAIL_PASS"
+      "RESEND_API_KEY"
     ];
+  };
+
+  xdg.configFile."crl/smtp.env".text = ''
+    SMTP_USER=@CRL_SMTP_USER@
+    SMTP_PASS=@CRL_SMTP_PASS@
+  '';
+
+  secretspec.runtimeSecretReplacements."${config.xdg.configHome}/crl/smtp.env" = {
+    "@CRL_SMTP_USER@" = config.secretspec.secrets.profiles.astra-2.CRL_SMTP_USER.plainPath;
+    "@CRL_SMTP_PASS@" = config.secretspec.secrets.profiles.astra-2.CRL_SMTP_PASS.plainPath;
   };
 
   containers.caddy.services.crl = "crl-frontend:8080";
@@ -107,7 +153,10 @@ in
         Pull = "always";
         Network = "crl.network";
         NetworkAlias = [ "backend" ];
-        EnvironmentFile = config.secretspec.secrets.scopes.crl-backend.path;
+        EnvironmentFile = [
+          config.secretspec.secrets.scopes.crl-backend.path
+          "${config.xdg.configHome}/crl/smtp.env"
+        ];
         Environment = [
           "NODE_ENV=production"
           "PORT=5000"
@@ -124,7 +173,18 @@ in
           "SCHEDULER_INTERVAL_MS=60000"
           "DISABLE_SCHEDULER=false"
           "AI_ENABLED=false"
+          "AI_PRIMARY_PROVIDER=groq"
+          "GROQ_MODEL=llama-3.3-70b-versatile"
           "EMAIL_ENABLED=false"
+          "EMAIL_HOST="
+          "EMAIL_PORT=587"
+          "EMAIL_SECURE=false"
+          "EMAIL_FROM="
+          "EMAIL_REPLY_TO="
+          "SMTP_HOST="
+          "SMTP_PORT=587"
+          "SMTP_SECURE=false"
+          "SMTP_FROM="
         ];
         Volume = [
           "crl-uploads.volume:/var/lib/crl/uploads"
