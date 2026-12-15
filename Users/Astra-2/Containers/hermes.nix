@@ -90,14 +90,14 @@ in
   };
 
   programs.quadlets.quadlets."hermes.container" = {
-    Unit = {
-      After = [ "freellmapi.service" ];
-      Requires = [ "freellmapi.service" ];
-    };
-
-    Service.ExecStartPre = [
-      "${lib.getExe osConfig.virtualisation.podman.package} wait --condition healthy freellmapi"
-    ];
+    # Unit = {
+    #   After = [ "freellmapi.service" ];
+    #   Requires = [ "freellmapi.service" ];
+    # };
+    #
+    # Service.ExecStartPre = [
+    #   "${lib.getExe osConfig.virtualisation.podman.package} wait --condition healthy freellmapi"
+    # ];
 
     Container = {
       ContainerName = "hermes";
