@@ -28,10 +28,15 @@ in
     signing.format = "ssh";
   };
 
-  systemd.user.tmpfiles.rules =
-    lib.optional (config'.git.secrets.authentication ? pkeyfile)
-      "C+ ${config.home.homeDirectory}/.ssh/config 0600 - - - ${pkgs.writeText "${config.home.username}-ssh-config" ''
-        Host github.com
-          IdentityFile ${config'.git.secrets.authentication.pkeyfile}
-      ''}";
+  systemd.user.tmpfiles.rules = [
+    "C+ ${config.home.homeDirectory}/.ssh/config 0600 - - - ${pkgs.writeText "${config.home.username}-ssh-config" ''
+      Host github.com
+        ${lib.optionalString (
+          config'.git.secrets.authentication ? pkeyfile
+        ) "IdentityFile ${config'.git.secrets.authentication.pkeyfile}"}
+        Hostname ssh.github.com
+        Port 443
+        User git
+    ''}"
+  ];
 }
