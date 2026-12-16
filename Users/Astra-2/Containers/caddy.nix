@@ -307,9 +307,27 @@ in
       };
     };
 
+    programs.quadlets.quadlets."santhosh-resume.container" = {
+      Container = {
+        ContainerName = "santhosh-resume";
+        Network = "caddy.network";
+        Image = "ghcr.io/tsanthoshreddy31/wt-assessment/resume:latest";
+      };
+    };
+
+    programs.quadlets.quadlets."santhosh-form.container" = {
+      Container = {
+        ContainerName = "santhosh-form";
+        Network = "caddy.network";
+        Image = "ghcr.io/tsanthoshreddy31/wt-assessment/form:latest";
+      };
+    };
+
     containers.caddy.services.resume = "resume:3030";
     containers.caddy.services.form = "form:80";
     containers.caddy.services.prakhyath-resume = "assignment1-wt:80";
     containers.caddy.services.prakhyath-form = "assignment2-wt:80";
+    containers.caddy.services.santhosh-resume = "santhosh-resume:3030";
+    containers.caddy.services.santhosh-form = "santhosh-form:8080";
   };
 }
