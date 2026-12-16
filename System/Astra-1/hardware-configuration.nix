@@ -22,15 +22,17 @@
   boot.initrd.kernelModules = [ "nvme" ];
   boot.kernelParams = [ "console=ttyS0,115200" ];
   fileSystems."/" = {
-    device = "/dev/sda1";
+    device = "/dev/disk/by-uuid/f7b1b578-d8ee-46b9-bbbf-efb5fc889a09";
     fsType = "ext4";
   };
   fileSystems."/mnt" = {
-    device = "/dev/disk/by-uuid/27a6420a-5f38-4af7-9528-b5902e3224f3";
-    fsType = "ext4";
+    device = "/dev/disk/by-uuid/c626621e-571b-4b0f-8df8-ba58a8918b6c";
+    fsType = "btrfs";
     options = [
+      "compress=zstd"
+      "noatime"
       "nofail"
-      "x-systemd.device-timeout=5s"
+      "x-systemd.device-timeout=10s"
     ];
   };
 

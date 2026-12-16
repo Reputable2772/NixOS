@@ -16,6 +16,7 @@
       nixfmt
       nix-diff
       age
+      oci-cli
     ];
 
     startup.pre-commit.text = config.pre-commit.installationScript;

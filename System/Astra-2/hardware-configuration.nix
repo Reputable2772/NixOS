@@ -26,9 +26,11 @@
     fsType = "ext4";
   };
   fileSystems."/mnt" = {
-    device = "/dev/disk/by-uuid/27a6420a-5f38-4af7-9528-b5902e3224f3";
-    fsType = "ext4";
+    device = "/dev/disk/by-uuid/9aceb4d9-3c5f-4086-a66e-c6fca286d599";
+    fsType = "btrfs";
     options = [
+      "compress=zstd"
+      "noatime"
       "nofail"
       "x-systemd.device-timeout=10s"
     ];
