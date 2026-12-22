@@ -4,6 +4,7 @@
     ./bottles.nix
     ./calculator.nix
     ./clock.nix
+    ./cloudflared.nix
     ./converseen.nix
     ./devtoolbox.nix
     ./evince.nix
