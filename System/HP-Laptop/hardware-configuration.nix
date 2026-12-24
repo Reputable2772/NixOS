@@ -31,18 +31,6 @@
     fsType = "btrfs";
   };
 
-  fileSystems."/home" = {
-    device = "/dev/disk/by-uuid/e174c128-ca7b-4d85-bce2-ead8941fff07";
-    fsType = "btrfs";
-    options = [ "subvol=home" ];
-  };
-
-  fileSystems."/nix" = {
-    device = "/dev/disk/by-uuid/e174c128-ca7b-4d85-bce2-ead8941fff07";
-    fsType = "btrfs";
-    options = [ "subvol=nix" ];
-  };
-
   fileSystems."/boot" = {
     device = "/dev/disk/by-uuid/A189-93C0";
     fsType = "vfat";
