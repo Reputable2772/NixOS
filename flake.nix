@@ -244,8 +244,29 @@
 
           # Installation hooks need to setup manually in each devshell.
           pre-commit.check.enable = true;
+          # Waiting on NixOS/nixpkgs#607918
           pre-commit.settings.hooks = {
-            commitizen.enable = true;
+            commitizen = {
+              enable = true;
+              package = pkgs.commitizen.overrideAttrs (finalAttrs: {
+                version = "4.21.1";
+                src = pkgs.fetchFromGitHub {
+                  owner = "commitizen-tools";
+                  repo = "commitizen";
+                  tag = "v${finalAttrs.version}";
+                  hash = "sha256-idk5NFoft05KewH3+OJJ0E6CYALdlBLrwBb/ptKcbsM=";
+                };
+
+                disabledTests = finalAttrs.disabledTests ++ [
+                  "test_breaking_change_content_v1_beta"
+                ];
+
+                postPatch = ''
+                  substituteInPlace pyproject.toml \
+                    --replace-fail "uv_build >= 0.9.17, < 0.15" "uv-build"
+                '';
+              });
+            };
             nixfmt.enable = true;
           };
 
