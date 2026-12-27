@@ -248,12 +248,12 @@
           pre-commit.settings.hooks = {
             commitizen = {
               enable = true;
-              package = pkgs.commitizen.overrideAttrs (finalAttrs: {
+              package = pkgs.commitizen.overrideAttrs (finalAttrs: rec {
                 version = "4.21.1";
                 src = pkgs.fetchFromGitHub {
                   owner = "commitizen-tools";
                   repo = "commitizen";
-                  tag = "v${finalAttrs.version}";
+                  tag = "v${version}";
                   hash = "sha256-idk5NFoft05KewH3+OJJ0E6CYALdlBLrwBb/ptKcbsM=";
                 };
 
