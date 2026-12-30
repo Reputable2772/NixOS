@@ -20,6 +20,20 @@
     };
     date = "2025-10-03";
   };
+  anthropic-skills = {
+    pname = "anthropic-skills";
+    version = "719bc4d770751e89b8937629f83a2f87bcdef070";
+    src = fetchgit {
+      url = "https://github.com/anthropics/skills.git";
+      rev = "719bc4d770751e89b8937629f83a2f87bcdef070";
+      fetchSubmodules = false;
+      deepClone = false;
+      leaveDotGit = false;
+      sparseCheckout = [ ];
+      sha256 = "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=";
+    };
+    date = "2026-12-22";
+  };
   duckai = {
     pname = "duckai";
     version = "b48de2db52c99408e0133807ddca284f70ec5f95";
