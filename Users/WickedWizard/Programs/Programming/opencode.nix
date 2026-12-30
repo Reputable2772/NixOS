@@ -2,7 +2,8 @@
   programs.opencode = {
     enable = true;
     extraPackages = with pkgs; [
-      nodejs_22
+      nodejs
+      python3
     ];
   };
 }
